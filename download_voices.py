@@ -173,6 +173,7 @@ def main():
     save(secretary,    "Secretary lines")
     save(idle,         "Idle lines")
     save(introduction, "Introduction lines")
+    # save(other, "Introduction lines")
 
     missing = [h for h in range(24) if h not in hourly]
     if missing:

@@ -43,32 +43,28 @@ public static class ShipManager
         if (!Directory.Exists(dir))
             return [];
 
-        var suffixes = new[]
-        {
-            $"{hour}.ogg",
-            $"{hour:D2}.ogg",
-            $"-{hour:D2}.ogg",
-            $"_{hour:D2}.ogg",
-            $"-{hour}.ogg",
-            $"_{hour}.ogg",
-        };
+        // Match separator + exactly 2-digit zero-padded hour + .ogg at end of filename.
+        // Using a regex prevents e.g. hour 1 matching "Yamato_Kai-11.ogg" or "Yamato_Kai-21.ogg".
+        var pattern = new System.Text.RegularExpressions.Regex(
+            $@"[-_]{hour:D2}\.ogg$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         var allOgg = Directory.EnumerateFiles(dir, "*.ogg").ToArray();
 
         var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var suffix in suffixes)
+        // Exact bare match: "0.ogg" or "00.ogg"
+        foreach (var name in new[] { $"{hour}.ogg", $"{hour:D2}.ogg" })
         {
-            // Exact match (e.g. bare "0.ogg").
-            var exact = Path.Combine(dir, suffix);
+            var exact = Path.Combine(dir, name);
             if (File.Exists(exact))
                 matches.Add(exact);
-
-            // Suffix match (e.g. "Yamato_Kai-00.ogg", "Yamato_Kai-00_v2.ogg").
-            foreach (var f in allOgg)
-                if (f.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-                    matches.Add(f);
         }
+
+        // Regex match: requires a separator before the 2-digit hour
+        foreach (var f in allOgg)
+            if (pattern.IsMatch(Path.GetFileName(f)))
+                matches.Add(f);
 
         return [.. matches];
     }
